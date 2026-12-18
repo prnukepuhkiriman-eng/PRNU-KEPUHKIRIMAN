@@ -1,60 +1,26 @@
 const toggle=document.querySelector('.menu-toggle');const nav=document.querySelector('.main-nav');if(toggle&&nav){toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');}));}
 const year=document.getElementById('year');if(year)year.textContent=new Date().getFullYear();
-
-// Editor konten sederhana: penyimpanan lokal per browser dan ekspor HTML.
-(()=> {
-  const storageKey='prnu-kepuhkiriman-content-v1';
-  const selectors=[
-    '.brand strong','.brand small','.topbar-inner span','.hero .eyebrow','.hero .overline',
-    '.hero h1','.hero-desc','.hero-location','.hero-bottom-inner span',
-    '.welcome .section-kicker','.welcome h2','.welcome-text p','.arrow-link',
-    '.values-grid h3','.values-grid p','.management .section-kicker','.management h2',
-    '.notice-panel strong','.notice-panel p','.activities .section-kicker','.activities h2',
-    '.heading-note','.empty-content .tag','.empty-content h3','.empty-content p',
-    '.gallery .section-kicker','.gallery h2','.gallery-placeholder strong','.gallery-placeholder p',
-    '.contact-section .section-kicker','.contact-section h2','.contact-desc',
-    '.contact-row small','.contact-row strong','.contact-foot','.footer-main>p'
-  ];
-  const nodes=[];
-  selectors.forEach(selector=>document.querySelectorAll(selector).forEach((el,index)=>{
-    if(el.closest('#siteEditor'))return;
-    if(!nodes.includes(el)){el.dataset.editId='edit-'+nodes.length;nodes.push(el);}
-  }));
-  const editor=document.getElementById('siteEditor');
-  if(!editor)return;
-  const status=document.getElementById('editorStatus');
-  const start=document.getElementById('toggleEdit');
-  const save=document.getElementById('saveEdit');
-  const cancel=document.getElementById('cancelEdit');
-  const download=document.getElementById('downloadEdit');
-  const original=nodes.map(el=>el.innerHTML);
-  let editing=false;
-  const saved=(()=>{try{return JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(e){return {}}})();
-  nodes.forEach((el,i)=>{const value=saved[el.dataset.editId];if(typeof value==='string')el.innerHTML=value;});
-  function setMode(on){
-    editing=on;document.body.classList.toggle('edit-active',on);
-    nodes.forEach(el=>{el.contentEditable=String(on);el.spellcheck=on;});
-    start.textContent=on?'Keluar mode edit':'Mulai edit';
-    save.disabled=!on;cancel.disabled=!on;
-    status.textContent=on?'Mode edit aktif':'Mode lihat';
-  }
-  start.addEventListener('click',()=>setMode(!editing));
-  save.addEventListener('click',()=>{
-    const data={};nodes.forEach(el=>data[el.dataset.editId]=el.innerHTML);
-    try{localStorage.setItem(storageKey,JSON.stringify(data));status.textContent='Tersimpan di browser';setMode(false);}
-    catch(e){status.textContent='Penyimpanan gagal';}
-  });
-  cancel.addEventListener('click',()=>{
-    nodes.forEach((el,i)=>{const value=saved[el.dataset.editId];el.innerHTML=typeof value==='string'?value:original[i];});
-    setMode(false);
-  });
-  download.addEventListener('click',()=>{
-    const clone=document.documentElement.cloneNode(true);
-    clone.querySelectorAll('#siteEditor').forEach(el=>el.remove());
-    clone.querySelectorAll('[data-edit-id]').forEach(el=>{el.removeAttribute('contenteditable');el.removeAttribute('spellcheck');el.removeAttribute('data-edit-id');});
-    const blob=new Blob(['<!doctype html>\\n'+clone.outerHTML],{type:'text/html;charset=utf-8'});
-    const url=URL.createObjectURL(blob);const a=document.createElement('a');
-    a.href=url;a.download='index-prnu-kepuhkiriman.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-    status.textContent='HTML berhasil diunduh';
-  });
+(()=>{
+ const key='prnu-kepuhkiriman-content-v2', editor=document.getElementById('siteEditor');if(!editor)return;
+ const $=id=>document.getElementById(id), status=$('editorStatus'), nodes=[];
+ const selectors=['.brand strong','.brand small','.topbar-inner span','.hero .eyebrow','.hero .overline','.hero h1','.hero-desc','.hero-location','.hero-bottom-inner span','.welcome .section-kicker','.welcome h2','.welcome-text p','.arrow-link','.values-grid h3','.values-grid p','.management .section-kicker','.management h2','.notice-panel strong','.notice-panel p','.activities .section-kicker','.activities h2','.heading-note','.empty-content .tag','.empty-content h3','.empty-content p','.gallery .section-kicker','.gallery h2','.contact-section .section-kicker','.contact-section h2','.contact-desc','.contact-row small','.contact-row strong','.contact-foot','.footer-main>p'];
+ selectors.forEach(s=>document.querySelectorAll(s).forEach(el=>{if(!el.closest('#siteEditor')&&!nodes.includes(el)){el.dataset.editId='edit-'+nodes.length;nodes.push(el)}}));
+ let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+ nodes.forEach(el=>{if(typeof saved.text?.[el.dataset.editId]==='string')el.innerHTML=saved.text[el.dataset.editId]});
+ const hero=$('.hero-photo'), grid=$('galleryGrid');let photos=Array.isArray(saved.photos)?saved.photos:[];
+ function drawGallery(){grid.innerHTML='';if(!photos.length){grid.innerHTML='<div class="gallery-empty"><div class="gallery-symbol">▧</div><strong>Belum ada foto kegiatan</strong><p>Gunakan tombol Tambah galeri pada editor untuk mengunggah foto.</p></div>';return}
+ photos.forEach((src,i)=>{const card=document.createElement('div');card.className='gallery-photo';const img=document.createElement('img');img.src=src;img.alt='Dokumentasi kegiatan PRNU Kepuhkiriman';const del=document.createElement('button');del.type='button';del.textContent='Hapus';del.addEventListener('click',()=>{photos.splice(i,1);drawGallery();});card.append(img,del);grid.append(card)})}
+ if(saved.hero){hero.src=saved.hero;hero.hidden=false}
+ drawGallery();
+ let editing=false;
+ function mode(on){editing=on;document.body.classList.toggle('edit-active',on);nodes.forEach(el=>{el.contentEditable=String(on);el.spellcheck=on});$('toggleEdit').textContent=on?'Keluar mode edit':'Mulai edit';$('saveEdit').disabled=!on;$('cancelEdit').disabled=!on;status.textContent=on?'Mode edit aktif':'Mode lihat'}
+ $('toggleEdit').addEventListener('click',()=>mode(!editing));
+ $('saveEdit').addEventListener('click',()=>{const data={text:{},hero:hero.hidden?'':hero.src,photos};nodes.forEach(el=>data.text[el.dataset.editId]=el.innerHTML);try{localStorage.setItem(key,JSON.stringify(data));saved=data;status.textContent='Tersimpan di browser ini';mode(false)}catch(e){status.textContent='Penyimpanan penuh. Kurangi ukuran/jumlah foto.'}});
+ $('cancelEdit').addEventListener('click',()=>{nodes.forEach(el=>{if(typeof saved.text?.[el.dataset.editId]==='string')el.innerHTML=saved.text[el.dataset.editId]});hero.hidden=!saved.hero;if(saved.hero)hero.src=saved.hero;photos=Array.isArray(saved.photos)?saved.photos:[];drawGallery();mode(false)});
+ $('chooseHero').addEventListener('click',()=>$('heroFile').click());$('addGallery').addEventListener('click',()=>$('galleryFiles').click());
+ function readImage(file,done){if(!file||!file.type.startsWith('image/'))return;const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const max=1500,scale=Math.min(1,max/Math.max(im.width,im.height)),canvas=document.createElement('canvas');canvas.width=Math.round(im.width*scale);canvas.height=Math.round(im.height*scale);canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);done(canvas.toDataURL('image/jpeg',.78))};im.src=reader.result};reader.readAsDataURL(file)}
+ $('heroFile').addEventListener('change',e=>{readImage(e.target.files[0],src=>{hero.src=src;hero.hidden=false;status.textContent='Foto utama diperbarui — klik Simpan'});e.target.value=''});
+ $('galleryFiles').addEventListener('change',e=>{Array.from(e.target.files).forEach(file=>readImage(file,src=>{photos.push(src);drawGallery();status.textContent='Foto galeri ditambahkan — klik Simpan'}));e.target.value=''});
+ $('clearImages').addEventListener('click',()=>{if(!confirm('Hapus foto utama dan seluruh foto galeri?'))return;hero.removeAttribute('src');hero.hidden=true;photos=[];drawGallery();status.textContent='Foto dihapus — klik Simpan'});
+ $('downloadEdit').addEventListener('click',()=>{const clone=document.documentElement.cloneNode(true);clone.querySelector('#siteEditor')?.remove();clone.querySelectorAll('[data-edit-id]').forEach(el=>{el.removeAttribute('contenteditable');el.removeAttribute('spellcheck');el.removeAttribute('data-edit-id')});const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['<!doctype html>\\n'+clone.outerHTML],{type:'text/html;charset=utf-8'}));a.href=url;a.download='index-prnu-kepuhkiriman.html';a.click();URL.revokeObjectURL(url);status.textContent='HTML diunduh. Unggah sebagai index.html ke GitHub.'});
 })();
