@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://prnukepuhkiriman-eng.github.io/PRNU-KEPUHKIRIMAN/sitemap.xml
