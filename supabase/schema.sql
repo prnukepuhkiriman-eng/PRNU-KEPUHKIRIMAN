@@ -5,6 +5,8 @@ create table if not exists public.site_content (
  updated_at timestamptz not null default now()
 );
 alter table public.site_content enable row level security;
+grant select on public.site_content to anon, authenticated;
+grant insert, update, delete on public.site_content to authenticated;
 drop policy if exists "Public can read site content" on public.site_content;
 create policy "Public can read site content" on public.site_content for select using (true);
 drop policy if exists "Authenticated admins can update site content" on public.site_content;
