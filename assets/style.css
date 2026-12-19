@@ -20,3 +20,12 @@
 .site-editor{z-index:100}.editor-actions{gap:7px}
 @media(max-width:800px){.hero-grid{grid-template-columns:1fr .8fr;gap:12px}.program-grid{gap:12px}.program-card{padding:22px 18px}}
 @media(max-width:640px){.hero-grid{grid-template-columns:1fr;gap:0}.hero-art{margin-top:25px}.program-grid{grid-template-columns:1fr}.program-card{padding:22px}.gallery-heading{display:block}.gallery-heading>p{margin-top:8px}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.contact-section h2{font-size:38px}.profile-points{font-size:12px}}
+
+/* Galeri cloud dan halaman admin */
+.gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.gallery-photo{position:relative;min-height:190px;overflow:hidden;border-radius:7px;background:#e9f0e7}
+.gallery-photo img{display:block;width:100%;height:220px;object-fit:cover}
+.gallery-empty{grid-column:1/-1;min-height:190px;background:#f7f9f5;border:1px dashed #d7e2d3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#718078}
+.gallery-empty strong{font-size:13px;margin-top:8px;color:#17352a}
+.gallery-empty p{font-size:11px;margin:5px 0 0}
+@media(max-width:640px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gallery-photo img{height:150px}}
