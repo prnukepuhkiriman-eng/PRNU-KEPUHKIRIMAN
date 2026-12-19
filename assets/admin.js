@@ -1,0 +1,18 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const url=window.PRNU_SUPABASE_URL,key=window.PRNU_SUPABASE_ANON_KEY;
+const $=id=>document.getElementById(id), loginPanel=$("loginPanel"), dashboard=$("dashboard"), status=$("status");
+if(!url||!key||url.startsWith("ISI_")||key.startsWith("ISI_")){loginPanel.innerHTML="<p class='admin-muted'>Konfigurasi Supabase belum diisi. Buka assets/supabase-config.js dan ikuti panduan SETUP-ADMIN.md.</p>";}
+else {
+ const sb=createClient(url,key);
+ const fields=["tagline","hero_description","about","program1_title","program1_text","program2_title","program2_text","program3_title","program3_text","contact_address","whatsapp","email"];
+ function say(s){status.textContent=s}
+ function show(user){loginPanel.classList.toggle("hidden",!!user);dashboard.classList.toggle("hidden",!user);if(user){$("adminIdentity").textContent=user.email;loadContent();loadMedia();}}
+ async function loadContent(){const {data,error}=await sb.from("site_content").select("content").eq("id",1).single();if(error){say(error.message);return}const form=$("contentForm");fields.forEach(k=>form.elements[k].value=data.content?.[k]||"");}
+ async function loadMedia(){const {data,error}=await sb.storage.from("prnu-media").list("",{sortBy:{column:"created_at",order:"desc"}});if(error){say(error.message);return}const wrap=$("mediaList");wrap.innerHTML="";(data||[]).forEach(file=>{const {data:pub}=sb.storage.from("prnu-media").getPublicUrl(file.name);const item=document.createElement("div");item.className="media-item";const img=document.createElement("img");img.src=pub.publicUrl;img.alt="Foto dokumentasi";const del=document.createElement("button");del.type="button";del.textContent="Hapus";del.addEventListener("click",async()=>{if(!confirm("Hapus foto ini?"))return;const {error}=await sb.storage.from("prnu-media").remove([file.name]);say(error?error.message:"Foto dihapus.");loadMedia();});item.append(img,del);wrap.append(item);});}
+ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();say("Memeriksa akun...");const {data,error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){say("Login gagal: "+error.message);return}show(data.user);});
+ $("logout").addEventListener("click",async()=>{await sb.auth.signOut();show(null);say("Anda sudah keluar.");});
+ $("contentForm").addEventListener("submit",async e=>{e.preventDefault();const content={};fields.forEach(k=>content[k]=e.currentTarget.elements[k].value.trim());say("Menyimpan...");const {error}=await sb.from("site_content").upsert({id:1,content,updated_at:new Date().toISOString()});say(error?"Gagal menyimpan: "+error.message:"Perubahan tersimpan. Muat ulang website publik untuk melihat hasilnya.");});
+ $("uploadMedia").addEventListener("click",async()=>{const files=Array.from($("mediaFiles").files);if(!files.length){say("Pilih foto terlebih dahulu.");return}for(const file of files){if(file.size>5*1024*1024){say(file.name+" melebihi 5 MB.");continue}const safe=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-");const path=Date.now()+"-"+safe;const {error}=await sb.storage.from("prnu-media").upload(path,file,{upsert:false,contentType:file.type});if(error){say("Gagal mengunggah "+file.name+": "+error.message);return}}$("mediaFiles").value="";say("Foto berhasil diunggah.");loadMedia();});
+ sb.auth.getSession().then(({data})=>show(data.session?.user||null));
+ sb.auth.onAuthStateChange((_event,session)=>show(session?.user||null));
+}
