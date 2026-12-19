@@ -12,6 +12,7 @@
       if(error) throw error;
       const c=data.content||{};
       setText("[data-content='tagline']",c.tagline);
+      if(c.hero_image){const {data:hero}=supabase.storage.from("prnu-media").getPublicUrl(c.hero_image);const img=document.querySelector(".hero-photo");if(img){img.src=hero.publicUrl;img.hidden=false;}}
       setText("[data-content='hero_description']",c.hero_description);
       setText("[data-content='about']",c.about);
       ["program1_title","program1_text","program2_title","program2_text","program3_title","program3_text","contact_address"].forEach(k=>setText("[data-content='"+k+"']",c[k]));
